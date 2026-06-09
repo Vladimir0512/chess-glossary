@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Двуязычный шахматный глоссарий с лингвокультурным комментарием</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f5f5f5; color: #333; line-height: 1.6; padding: 20px; }
+        .container { max-width: 1400px; margin: 0 auto; background: white; padding: 30px; box-shadow: 0 0 20px rgba(0,0,0,0.1); border-radius: 8px; }
+        h1 { text-align: center; margin-bottom: 10px; color: #2c3e50; }
+        .subtitle { text-align: center; margin-bottom: 30px; color: #7f8c8d; font-style: italic; }
+        #search { width: 100%; padding: 12px 20px; margin-bottom: 20px; border: 2px solid #ddd; border-radius: 25px; font-size: 16px; outline: none; transition: border 0.3s; }
+        #search:focus { border-color: #3498db; }
+        .table-wrapper { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; min-width: 900px; }
+        th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background-color: #2c3e50; color: white; font-weight: 600; cursor: pointer; user-select: none; position: sticky; top: 0; }
+        th:hover { background-color: #34495e; }
+        tr:nth-child(even) { background-color: #f9f9f9; }
+        tr:hover { background-color: #f1f1f1; }
+        .hidden { display: none; }
+        .no-results { text-align: center; padding: 20px; color: #7f8c8d; font-style: italic; display: none; }
+        @media (max-width: 768px) {
+            .container { padding: 15px; }
+            th, td { padding: 8px 10px; font-size: 14px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Шахматный глоссарий</h1>
+        <p class="subtitle">Двуязычный (испанский/арабский) с лингвокультурологическим комментарием и корпусными примерами</p>
+        <input type="text" id="search" placeholder="Поиск по любому столбцу...">
+
+        <div class="table-wrapper">
+            <table id="glossaryTable">
+                <thead>
+                    <tr>
+                        <th>Категория</th>
+                        <th>Термин (исп.)</th>
+                        <th>Термин (араб.)</th>
+                        <th>Дословный перевод</th>
+                        <th>Этимология</th>
+                        <th>Культурная коннотация</th>
+                        <th>Частотность</th>
+                        <th>Пример из корпуса</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <!-- СТРОКИ ТАБЛИЦЫ ВСТАВЛЯЮТСЯ СЮДА -->
+                </tbody>
+            </table>
+        </div>
+        <div class="no-results" id="noResults">Ничего не найдено. Попробуйте изменить запрос.</div>
+    </div>
+
+    <script>
+        // Данные глоссария (массив объектов)
+        const glossaryData = [
+            // Фигуры
+            {cat:"Фигуры", es:"rey", ar:"مَلِك (malik) / شَاه (šāh)", trans:"«царь», «король»", etym:"лат. rex → исп. rey; перс. šāh → араб. malik", connot:"Центр власти, неприкосновенность; в араб. — сакральность šāh", freq:"53 / 34 (malik) + 65 (šāh)", ex:"«El rey está en jaque.» / «الملك في الشاه.»"},
+            {cat:"Фигуры", es:"dama / reina", ar:"وَزِير (wazīr) / فِرْز (firz)", trans:"«визирь» → «дама»", etym:"араб. firz ← перс. farzīn; исп. замена на dama/reina", connot:"Смена гендерной роли: восточный советник → европейская королева", freq:"48 / 36 (dama/reina) / 8 (firz) + 31 (wazīr)", ex:"«La dama controla el centro.» / «الوزير يسيطر على المركز.»"},
+            {cat:"Фигуры", es:"torre", ar:"رُخّ (rukhkh)", trans:"«башня» (исп.) / «колесница» (араб.)", etym:"араб. rukhkh ← перс. rukh (мифическая птица); исп. torre", connot:"Полная смена образа: мифическая птица → крепостное укрепление", freq:"56 / 22", ex:"«La torre domina la columna abierta.» / «الرخ يسيطر على العمود المفتوح.»"},
+            {cat:"Фигуры", es:"alfil", ar:"الفِيل (al-fīl)", trans:"«слон»", etym:"араб. al-fīl ← перс. pīl ← санскр. hastin", connot:"Единственный арабизм с затемнённой внутренней формой в исп.", freq:"23 / 19", ex:"«El alfil es una pieza de largo alcance.» / «الفيل قطعة بعيدة المدى.»"},
+            {cat:"Фигуры", es:"caballo", ar:"حِصَان (ḥiṣān) / فَرَس (faras)", trans:"«конь»", etym:"лат. caballus (исп.); искон. семит. (араб.)", connot:"Благородство, рыцарство; в араб. культуре конь — символ доблести", freq:"39 / 25 + 32", ex:"«El caballo saltó sobre las defensas enemigas.» / «الحصان قفز فوق دفاعات الخصم.»"},
+            {cat:"Фигуры", es:"peón", ar:"بَيْدَق (baydaq)", trans:"«пехотинец»", etym:"лат. pedo, -ōnis (исп.); перс. payādag → араб. baydaq", connot:"Малый элемент с потенциалом превращения; метафора «пешка в игре»", freq:"41 / 28", ex:"«Un simple peón puede decidir la partida.» / «بيدق بسيط يمكنه حسم المباراة.»"},
+            // Игровые действия
+            {cat:"Игровые действия", es:"jaque", ar:"شَاه (šāh)", trans:"«царь» (перс.)", etym:"перс. šāh → араб. šāh → исп. jaque", connot:"Угроза власти, давление; метафоризация в политике", freq:"78 (49/29) / 65 (48/17)", ex:"«El escándalo puso en jaque al ministro.» / «التحقيق وضع الوزير تحت الشاه.»"},
+            {cat:"Игровые действия", es:"jaque mate", ar:"مَات (māt) / كِش مَلِك (kish malik)", trans:"«царь умер» / «царь повержен»", etym:"араб. māt ← перс. māt; kish malik — разговорная форма", connot:"Фатальный исход; в араб. kish malik — супер-метафора окончательного разгрома", freq:"35 / 18 + 27", ex:"«La oposición le dio jaque mate al proyecto de ley.» / «المعارضة وجهت كش ملك للمشروع.»"},
+            {cat:"Игровые действия", es:"rey ahogado", ar:"رَدْب (radb)", trans:"«король задохнулся»", etym:"калька с исп. ahogado «задушенный»", connot:"Безвыходная ситуация без поражения; ничья от безысходности", freq:"7 / 3", ex:"«El rey ahogado salvó la partida.» / «الردب أنقذ المباراة.»"},
+            {cat:"Игровые действия", es:"tablas", ar:"تَعَادُل (taʿādul)", trans:"«равенство», «ничья»", etym:"от лат. tabula «доска» → «счёт поровну»", connot:"Патовая ситуация; метафора безвыходного равенства сил", freq:"22 / 14", ex:"«Las negociaciones acabaron en tablas.» / «انتهت المفاوضات بالتعادل.»"},
+            {cat:"Игровые действия", es:"enrocar / enroque", ar:"تَبْيِيت (tabyīt)", trans:"«укрытие короля»", etym:"от исп. roque (старое название ладьи)", connot:"Стратегическая безопасность; метафора ухода в защиту", freq:"14 (enrocar) / 5", ex:"«El presidente se enrocó en su gabinete.» / «الرئيس تحصّن بفريقه.»"},
+            {cat:"Игровые действия", es:"capturar al paso", ar:"أَخْذ بِالمُرُور (ʾakhḏ bi-l-murūr)", trans:"«взятие на проходе»", etym:"калька с фр. en passant; правило XV в.", connot:"Исключительное право пешки; символ неожиданной возможности", freq:"4 / 2", ex:"«La captura al paso sorprendió al rival.» / «الأخذ بالمرور فاجأ الخصم.»"},
+            {cat:"Игровые действия", es:"promoción / coronar", ar:"تَرْقِيَة (tarqiya)", trans:"«превращение пешки»", etym:"лат. promovere «продвигать»", connot:"Социальный лифт: пешка становится королевой; метафора карьерного роста", freq:"18 / 10", ex:"«El peón coronó y cambió el rumbo de la partida.» / «البيدق ترقى وغيّر مجرى المباراة.»"},
+            {cat:"Игровые действия", es:"zugzwang", ar:"تْسُوغْتْسْفَانْغ (tsūghtsfāngh)", trans:"«принуждение к ходу»", etym:"нем. Zugzwang", connot:"Положение, когда любой ход ухудшает позицию; метафора безвыходности", freq:"5 / 4", ex:"«El país está en zugzwang económico.» / «البلد في زوغتسفانغ اقتصادي.»"},
+            // Тактические приёмы
+            {cat:"Тактические приёмы", es:"clavada", ar:"تَثْبِيت (tathbīt)", trans:"«связка»", etym:"от исп. clavar «пригвождать»", connot:"Фигура скована, не может двигаться; метафора ограничения свободы", freq:"26 / 19", ex:"«La clavada del alfil inmovilizó la dama.» / «تثبيت الفيل شلّ حركة الوزير.»"},
+            {cat:"Тактические приёмы", es:"tenedor / horquilla", ar:"شَوْكَة (šawka) / مِذْرَاة (miḏrāh)", trans:"«вилка»", etym:"образное название по форме", connot:"Двойная угроза; метафора выбора из двух зол", freq:"15 / 10", ex:"«El caballo hizo un tenedor entre rey y dama.» / «الحصان عمل شوكة بين الملك والوزير.»"},
+            {cat:"Тактические приёмы", es:"ataque a la descubierta", ar:"كَشْف (kašf)", trans:"«вскрытое нападение»", etym:"калька с исп. descubierto «открытый»", connot:"Неожиданная угроза от второй фигуры; метафора скрытой силы", freq:"10 / 7", ex:"«Un jaque a la descubierta destrozó la defensa.» / «كشف الشاه دمّر الدفاع.»"},
+            {cat:"Тактические приёмы", es:"desviación", ar:"إلْهَاء (ʾilhāʾ)", trans:"«отвлечение»", etym:"от лат. deviare «сбивать с пути»", connot:"Тактический приём увода защитника; метафора манипуляции", freq:"8 / 5", ex:"«La desviación del defensor permitió el mate.» / «إلهاء المدافع سمح بالشاه مات.»"},
+            {cat:"Тактические приёмы", es:"atracción", ar:"جَذْب (jaḏb)", trans:"«завлечение»", etym:"от лат. attrahere «притягивать»", connot:"Заманивание фигуры на невыгодное поле", freq:"6 / 4", ex:"«Atrajo la dama a una casilla fatal.» / «جذب الوزير إلى مربع قاتل.»"},
+            {cat:"Тактические приёмы", es:"celada / trampa", ar:"فَخّ (faḵḵ) / شَرَك (šarak)", trans:"«ловушка»", etym:"от лат. celare «скрывать»", connot:"Хитрость, обман; апелляция к интеллектуальному превосходству", freq:"12 / 9", ex:"«Cayó en una celada y perdió la dama.» / «وقع في الفخ وخسر الوزير.»"},
+            {cat:"Тактические приёмы", es:"sacrificio", ar:"تَضْحِيَة (taḍḥiya)", trans:"«жертва»", etym:"лат. sacrificium", connot:"Отказ от материального ради преимущества; метафора стратегической потери", freq:"41 / 34", ex:"«Un sacrificio de dama forzó el mate.» / «تضحية بالوزير أجبرت المات.»"},
+            {cat:"Тактические приёмы", es:"intercepción / bloqueo", ar:"قَطْع (qaṭʿ) / حَجْز (ḥajz)", trans:"«перекрытие»", etym:"лат. interceptio", connot:"Нарушение коммуникации между фигурами соперника", freq:"7 / 5", ex:"«La intercepción del alfil salvó la posición.» / «قطع الفيل أنقذ الموقف.»"},
+            {cat:"Тактические приёмы", es:"destrucción de la defensa", ar:"تَدْمِير الدِّفَاع (tadmīr ad-difāʿ)", trans:"«разрушение защиты»", etym:"военная метафора", connot:"Радикальное устранение защитников короля", freq:"5 / 4", ex:"«La destrucción de la defensa llevó al mate inevitable.» / «تدمير الدفاع أدى إلى المات المحتوم.»"},
+            {cat:"Тактические приёмы", es:"jaque continuo", ar:"شَاه مُسْتَمِر (šāh mustamirr)", trans:"«вечный шах»", etym:"калька", connot:"Способ спастись от поражения бесконечными шахами", freq:"4 / 3", ex:"«El jaque continuo aseguró las tablas.» / «الشاه المستمر أمّن التعادل.»"},
+            {cat:"Тактические приёмы", es:"ataque doble", ar:"هُجُوم مُزْدَوِج (hujūm muzdawij)", trans:"«двойной удар»", etym:"описательное", connot:"Мощное тактическое оружие", freq:"9 / 7", ex:"«Un ataque doble ganó la pieza.» / «هجوم مزدوج كسب القطعة.»"},
+            // Дебюты
+            {cat:"Дебюты", es:"Apertura española", ar:"الافتِتَاح الإسْبَانِي (al-iftitāḥ al-ʾisbānī)", trans:"«испанское начало»", etym:"1.e4 e5 2.Nf3 Nc6 3.Bb5", connot:"Солидность, классика; ассоциируется с испанской шахматной школой", freq:"32 / 18", ex:"«La Apertura española es una de las más antiguas.» / «الافتتاح الإسباني من أقدم الافتتاحيات.»"},
+            {cat:"Дебюты", es:"Defensa siciliana", ar:"الدِّفَاع الصِّقِلِّي (ad-difāʿ aṣ-ṣiqillī)", trans:"«сицилианская защита»", etym:"1.e4 c5", connot:"Агрессивный ответ; острый стиль, борьба без компромиссов", freq:"38 / 22", ex:"«La Siciliana es la defensa más popular contra e4.» / «الدفاع الصقلي هو الأكثر شعبية ضد e4.»"},
+            {cat:"Дебюты", es:"Gambito de dama", ar:"غَامْبِيت الوَزِير (ġāmbīt al-wazīr)", trans:"«ферзевый гамбит»", etym:"1.d4 d5 2.c4", connot:"Жертва пешки ради инициативы; стратегическая глубина", freq:"25 / 15", ex:"«El Gambito de dama es el favorito de los campeones mundiales.» / «غامبيت الوزير هو المفضل لدى أبطال العالم.»"},
+            {cat:"Дебюты", es:"Defensa francesa", ar:"الدِّفَاع الفَرَنْسِيّ (ad-difāʿ al-faransī)", trans:"«французская защита»", etym:"1.e4 e6", connot:"Солидная, но несколько пассивная структура", freq:"20 / 10", ex:"«La Francesa es una defensa muy sólida.» / «الدفاع الفرنسي دفاع صلب جدا.»"},
+            {cat:"Дебюты", es:"Apertura catalana", ar:"الافتِتَاح الكَتَلَانِيّ (al-iftitāḥ al-katalānī)", trans:"«каталонское начало»", etym:"1.d4 Nf6 2.c4 e6 3.g3", connot:"Стратегический контроль центра; терпение и манёвренность", freq:"15 / 8", ex:"«La Catalana se ha puesto de moda en el ajedrez moderno.» / «الافتتاح الكتالاني أصبح رائجا في الشطرنج الحديث.»"},
+            {cat:"Дебюты", es:"Defensa india de rey", ar:"الدِّفَاع الهِنْدِيّ لِلمَلِك (ad-difāʿ al-hindī li-l-malik)", trans:"«староиндийская защита»", etym:"1.d4 Nf6 2.c4 g6 3.Nc3 Bg7", connot:"Контригра, инициатива за пожертвованный центр", freq:"18 / 12", ex:"«La India de rey es un arma temible en manos tácticas.» / «الدفاع الهندي للملك سلاح مخيف في الأيدي التكتيكية.»"},
+            {cat:"Дебюты", es:"Defensa Caro-Kann", ar:"دِفَاع كَارُو-كَان (difāʿ kārū-kān)", trans:"«защита Каро-Канн»", etym:"1.e4 c6", connot:"Прочная, основательная игра на уравнение", freq:"10 / 5", ex:"«La Caro-Kann es una muralla difícil de derribar.» / «دفاع كارو-كان سور يصعب هدمه.»"},
+            {cat:"Дебюты", es:"Apertura inglesa", ar:"الافتِتَاح الإِنْجِلِيزِيّ (al-iftitāḥ al-ʾinjilīzī)", trans:"«английское начало»", etym:"1.c4", connot:"Гибкое фланговое начало", freq:"8 / 4", ex:"«La Inglesa permite transponer a muchas líneas.» / «الافتتاح الإنجليزي يسمح بالانتقال إلى خطوط كثيرة.»"},
+            // Стратегия
+            {cat:"Стратегия", es:"centro", ar:"مَرْكَز (markaz)", trans:"«центр»", etym:"лат. centrum", connot:"Контроль над центром — ключ к инициативе", freq:"35 / 24", ex:"«Dominar el centro es vital en cualquier apertura.» / «السيطرة على المركز أمر حيوي في أي افتتاح.»"},
+            {cat:"Стратегия", es:"desarrollo", ar:"تَنْمِيَة (tanmiya)", trans:"«развитие»", etym:"от исп. desarrollar «разворачивать»", connot:"Мобилизация сил; метафора прогресса", freq:"28 / 17", ex:"«El rápido desarrollo de las piezas le dio ventaja.» / «التنمية السريعة للقطع أعطته أفضلية.»"},
+            {cat:"Стратегия", es:"iniciativa", ar:"مُبَادَرَة (mubādara)", trans:"«инициатива»", etym:"лат. initium «начало»", connot:"Возможность диктовать ход борьбы", freq:"22 / 13", ex:"«Sacrificó un peón para mantener la iniciativa.» / «ضحى ببيدق ليحافظ على المبادرة.»"},
+            {cat:"Стратегия", es:"ventaja posicional", ar:"أَفْضَلِيَّة مَوْقِفِيَّة (ʾafḍaliyya mawqifiyya)", trans:"«позиционное преимущество»", etym:"калька с англ. positional advantage", connot:"Стратегический перевес без немедленной выгоды", freq:"16 / 9", ex:"«Su ventaja posicional era abrumadora.» / «أفضليته الموقفية كانت ساحقة.»"},
+            {cat:"Стратегия", es:"peón pasado", ar:"بَيْدَق مَارّ (baydaq mārr)", trans:"«проходная пешка»", etym:"от исп. pasado «прошедший»", connot:"Угроза превращения; метафора неостановимого прогресса", freq:"14 / 7", ex:"«El peón pasado avanzó inexorablemente hacia la coronación.» / «البيدق المار تقدم بلا هوادة نحو الترقية.»"},
+            {cat:"Стратегия", es:"peón aislado", ar:"بَيْدَق مَعْزُول (baydaq maʿzūl)", trans:"«изолированная пешка»", etym:"калька", connot:"Уязвимость, отсутствие поддержки; метафора одиночества", freq:"11 / 6", ex:"«El peón aislado era un blanco fácil.» / «البيدق المعزول كان هدفا سهلا.»"},
+            {cat:"Стратегия", es:"pareja de alfiles", ar:"زَوْج الفِيَلَة (zawj al-fiyala)", trans:"«пара слонов»", etym:"описательное", connot:"Преимущество двух слонов в открытой позиции", freq:"9 / 5", ex:"«La pareja de alfiles dominaba el tablero.» / «زوج الفيلة سيطر على الرقعة.»"},
+            {cat:"Стратегия", es:"columna abierta", ar:"صَفّ مَفْتُوح (ṣaff maftūḥ)", trans:"«открытая линия»", etym:"калька", connot:"Вертикаль без пешек; идеальна для вторжения ладей", freq:"12 / 6", ex:"«Las torres se adueñaron de la columna abierta.» / «استحوذت الرخاخ على الصف المفتوح.»"},
+            {cat:"Стратегия", es:"estructura de peones", ar:"هَيْكَل البَيَادِق (haykal al-bayādiq)", trans:"«пешечная структура»", etym:"калька", connot:"Основа позиционной игры; определяет план сторон", freq:"10 / 5", ex:"«Una estructura de peones débil condena la defensa.» / «هيكل البيادق الضعيف يحكم على الدفاع.»"},
+            {cat:"Стратегия", es:"espacio", ar:"فَرَاغ (farāġ)", trans:"«пространство»", etym:"лат. spatium", connot:"Контроль над большей частью доски; свобода манёвра", freq:"8 / 4", ex:"«Las blancas tienen una clara ventaja de espacio.» / «للأبيض أفضلية واضحة في الفراغ.»"},
+            // Эндшпиль
+            {cat:"Эндшпиль", es:"oposición", ar:"مُعَارَضَة (muʿāraḍa)", trans:"«оппозиция»", etym:"лат. oppositio", connot:"Тактика королей; контроль над ключевыми полями", freq:"5 / 3", ex:"«Ganó el final de peones gracias a la oposición.» / «ربح نهاية البيادق بفضل المعارضة.»"},
+            {cat:"Эндшпиль", es:"triangulación", ar:"تَثْلِيث (taṯlīṯ)", trans:"«треугольник»", etym:"метод передачи очереди хода", connot:"Технический приём для постановки соперника в цугцванг", freq:"3 / 2", ex:"«Mediante la triangulación, el rey blanco forzó la victoria.» / «بالتثليث، أجبر الملك الأبيض على الفوز.»"},
+            {cat:"Эндшпиль", es:"rey activo", ar:"مَلِك نَشِط (malik našīṭ)", trans:"«активный король»", etym:"описательное", connot:"В эндшпиле король становится сильной фигурой", freq:"6 / 4", ex:"«El rey activo fue decisivo en el final.» / «الملك النشط كان حاسما في النهاية.»"},
+            // Метафоры и фразеологизмы
+            {cat:"Метафоры", es:"poner en jaque", ar:"وَضَعَ تَحْتَ الشَّاه (waḍaʿa taḥta aš-šāh)", trans:"«поставить под шах»", etym:"переносное значение угрозы", connot:"Политическое давление, создание кризиса", freq:"32 / 18", ex:"«La crisis económica puso en jaque al gobierno.» / «الأزمة الاقتصادية وضعت الحكومة تحت الشاه.»"},
+            {cat:"Метафоры", es:"estar en jaque", ar:"كَانَ تَحْتَ الشَّاه (kāna taḥta aš-šāh)", trans:"«быть под шахом»", etym:"состояние опасности", connot:"Уязвимое положение, риск", freq:"20 / 12", ex:"«El ministro está en jaque por el escándalo.» / «الوزير تحت الشاه بسبب الفضيحة.»"},
+            {cat:"Метафоры", es:"mover ficha", ar:"حَرَّكَ قِطْعَة (ḥarraka qiṭʿa)", trans:"«сделать ход»", etym:"от mover «двигать» + ficha «фишка»", connot:"Начать действовать, предпринять шаг", freq:"15 / 8", ex:"«Es hora de mover ficha en las negociaciones.» / «حان وقت تحريك القطع في المفاوضات.»"},
+            {cat:"Метафоры", es:"ser un peón", ar:"كَانَ بَيْدَقًا (kāna baydaqan)", trans:"«быть пешкой»", etym:"метафора манипулируемого человека", connot:"Разменная фигура, объект управления", freq:"9 / 5", ex:"«No soy más que un peón en su juego político.» / «لست أكثر من بيدق في لعبته السياسية.»"},
+            {cat:"Метафоры", es:"sacrificar una pieza", ar:"ضَحَّى بِقِطْعَة (ḍaḥḥā bi-qiṭʿa)", trans:"«пожертвовать фигуру»", etym:"стратегическая жертва", connot:"Отказ от ценного ради высшей цели", freq:"10 / 6", ex:"«El presidente sacrificó a su ministro para salvar el gobierno.» / «الرئيس ضحى بوزيره لينقذ الحكومة.»"},
+            {cat:"Метафоры", es:"enrocarse", ar:"تَحَصَّنَ (taḥaṣṣana)", trans:"«укрыться» (рокировка)", etym:"от roque", connot:"Уйти в глухую оборону, спрятаться за защитой", freq:"4 / 3", ex:"«El político se enrocó en su gabinete.» / «السياسي تحصّن في حكومته.»"},
+            {cat:"Метафоры", es:"dar jaque mate", ar:"وَجَّهَ كِش مَلِك (wajjaha kish malik)", trans:"«поставить мат»", etym:"окончательное поражение", connot:"Завершить борьбу полной победой", freq:"11 / 24 (kish malik)", ex:"«La oposición le dio jaque mate al proyecto de ley.» / «المعارضة وجهت كش ملك للمشروع.»"},
+            {cat:"Метафоры", es:"la partida de ajedrez como metáfora de la guerra", ar:"الشطرنج كناية عن الحرب", trans:"«шахматы как метафора войны»", etym:"традиционная метафора", connot:"Конфликт, стратегия, противостояние", freq:"8 / 11", ex:"«La política internacional es una partida de ajedrez.» / «السياسة الدولية هي رقعة شطرنج.»"},
+            // Культурные концепты
+            {cat:"Культурные концепты", es:"—", ar:"حِكْمَة (ḥikma)", trans:"«мудрость»", etym:"корень ḥ-k-m «судить, управлять»", connot:"Интеллектуальное усилие, стратегическое мышление", freq:"0 / 14", ex:"«نقلة حكيمة من اللاعب.» (Мудрый ход от игрока)"},
+            {cat:"Культурные концепты", es:"—", ar:"صَبْر (ṣabr)", trans:"«терпение»", etym:"корень ṣ-b-r «быть стойким»", connot:"Добродетель выжидания; ключ к победе", freq:"0 / 11", ex:"«لعب بصبر وانتظر خطأ الخصم.» (Играл терпеливо и ждал ошибки соперника)"},
+            {cat:"Культурные концепты", es:"—", ar:"قَدَر (qadar)", trans:"«судьба, предопределение»", etym:"корень q-d-r «определять меру»", connot:"Фатализм; шахматы как модель судьбы", freq:"0 / 7", ex:"«رقعة القدر.» (Доска судьбы)"},
+            {cat:"Культурные концепты", es:"—", ar:"أَدَب (adab)", trans:"«воспитанность, культура»", etym:"корень ʾ-d-b «быть благовоспитанным»", connot:"Шахматы как часть аристократического воспитания", freq:"0 / 2", ex:"«من آداب الشطرنج.» (Из этикета шахмат)"},
+            {cat:"Культурные концепты", es:"—", ar:"حِيَل (ḥiyal)", trans:"«уловки, тактические приёмы»", etym:"ед.ч. ḥīla", connot:"Интеллектуальная хитрость; комбинационное искусство", freq:"0 / 8", ex:"«فن الحيل في الشطرنج.» (Искусство уловок в шахматах)"},
+            {cat:"Культурные концепты", es:"arte", ar:"فَنّ (fann)", trans:"«искусство»", etym:"лат. ars", connot:"Шахматы как вид изящного искусства", freq:"6 / 0", ex:"«El ajedrez es un arte.»"},
+            {cat:"Культурные концепты", es:"ciencia", ar:"عِلْم (ʿilm)", trans:"«наука»", etym:"лат. scientia", connot:"Шахматы как точная наука, поддающаяся изучению", freq:"4 / 0", ex:"«El ajedrez es una ciencia exacta.»"},
+            {cat:"Культурные концепты", es:"caballero", ar:"فَارِس (fāris)", trans:"«рыцарь»", etym:"лат. caballarius", connot:"Рыцарский кодекс; благородство за доской", freq:"3 / 0", ex:"«Hay que jugar como un caballero.»"},
+            {cat:"Культурные концепты", es:"honor", ar:"شَرَف (šaraf)", trans:"«честь»", etym:"лат. honor", connot:"Защита чести; шахматы как дуэль", freq:"2 / 0", ex:"«Defendió su honor en el tablero.»"},
+            {cat:"Культурные концепты", es:"intuición", ar:"حَدْس (ḥads)", trans:"«интуиция»", etym:"лат. intuitio", connot:"Внезапное озарение, чутьё", freq:"2 / 0", ex:"«A veces la intuición supera al cálculo.»"},
+            {cat:"Культурные концепты", es:"genio", ar:"عَبْقَرِيّ (ʿabqarī)", trans:"«гений»", etym:"лат. genius", connot:"Высшая степень шахматного дарования", freq:"3 / 0", ex:"«Fischer era un genio del ajedrez.»"},
+            {cat:"Культурные концепты", es:"equilibrio", ar:"تَوَازُن (tawāzun)", trans:"«равновесие»", etym:"лат. aequilibrium", connot:"Стратегическая гармония, баланс", freq:"2 / 0", ex:"«El equilibrio posicional es clave.»"}
+        ];
+
+        // Заполнение таблицы
+        const tbody = document.getElementById('tableBody');
+        function renderTable(data) {
+            tbody.innerHTML = '';
+            if (data.length === 0) {
+                document.getElementById('noResults').style.display = 'block';
+                return;
+            }
+            document.getElementById('noResults').style.display = 'none';
+            data.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${row.cat}</td>
+                    <td>${row.es}</td>
+                    <td>${row.ar}</td>
+                    <td>${row.trans}</td>
+                    <td>${row.etym}</td>
+                    <td>${row.connot}</td>
+                    <td>${row.freq}</td>
+                    <td>${row.ex}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Поиск
+        const searchInput = document.getElementById('search');
+        searchInput.addEventListener('input', () => {
+            const query = searchInput.value.toLowerCase().trim();
+            const filtered = glossaryData.filter(row => {
+                return Object.values(row).some(val => val.toLowerCase().includes(query));
+            });
+            renderTable(filtered);
+        });
+
+        // Первоначальный рендер
+        renderTable(glossaryData);
+    </script>
+</body>
+</html>
